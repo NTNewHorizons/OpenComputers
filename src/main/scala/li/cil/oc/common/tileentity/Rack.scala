@@ -19,6 +19,7 @@ import li.cil.oc.api.network.Message
 import li.cil.oc.api.network.Node
 import li.cil.oc.api.network.Packet
 import li.cil.oc.api.network.Visibility
+import li.cil.oc.client.Sound
 import li.cil.oc.common.Slot
 import li.cil.oc.common.tileentity.traits.RedstoneChangedEventArgs
 import li.cil.oc.integration.Mods
@@ -42,6 +43,9 @@ class Rack extends traits.PowerAcceptor with traits.Hub with traits.PowerBalance
   var isRelayEnabled = false
   val lastData = new Array[NBTTagCompound](getSizeInventory)
   val hasChanged = Array.fill(getSizeInventory)(true)
+
+  // Number of running servers the client knows of, for the noise they make.
+  private var runningServers = 0
 
   // Map node connections for each installed mountable. Each mountable may
   // have up to four outgoing connections, with the first one always being
@@ -186,6 +190,10 @@ class Rack extends traits.PowerAcceptor with traits.Hub with traits.PowerBalance
   override def dispose(): Unit = {
     super.dispose()
     disconnectComponents()
+    if (isClient) {
+      runningServers = 0
+      Sound.setRunningServers(this, 0)
+    }
   }
 
   override def onMessage(message: Message): Unit = {
@@ -427,6 +435,9 @@ class Rack extends traits.PowerAcceptor with traits.Hub with traits.PowerBalance
 
       updateComponents()
     }
+    if (isClient) {
+      updateRunSound()
+    }
   }
 
   // ----------------------------------------------------------------------- //
@@ -482,6 +493,15 @@ class Rack extends traits.PowerAcceptor with traits.Hub with traits.PowerBalance
       Some(math.max(0, math.min(getSizeInventory - 1, slot)))
     }
     else None
+  }
+
+  // Sound mixes all nearby racks together.
+  private def updateRunSound(): Unit = {
+    val running = (0 until getSizeInventory).count(slot => getStackInSlot(slot) != null && lastData(slot) != null && lastData(slot).getBoolean("isRunning"))
+    if (running != runningServers) {
+      runningServers = running
+      Sound.setRunningServers(this, running)
+    }
   }
 
   def isWorking(mountable: RackMountable) = mountable.getCurrentState.contains(api.util.StateAware.State.IsWorking)

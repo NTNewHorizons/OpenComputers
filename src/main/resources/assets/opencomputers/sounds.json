@@ -39,5 +39,17 @@
       "hdd_access6",
       "hdd_access7"
     ]
+  },
+  "server_room": {
+    "category": "block",
+    "sounds": [
+      {"name": "server_room", "stream": true}
+    ]
+  },
+  "server_running": {
+    "category": "block",
+    "sounds": [
+      {"name": "server_running", "stream": true}
+    ]
   }
 }
